@@ -324,7 +324,16 @@ class PrimitiveVideoDataset(Dataset):
         self._trim = PeriodicTrim()
         # Its own generator: dataloader workers are forked, and a shared global
         # numpy state would hand every worker the same history lengths.
-        self.rng = np.random.default_rng(0x51F7 + os.getpid())
+        # Use_Deterministic=1 swaps the PID seed for a fixed seed (and derives
+        # per-worker streams in _reseed_rng) so runs are reproducible.
+        self._det_rng_seed = None
+        if os.environ.get("Use_Deterministic", "").strip().lower() in (
+                "1", "true", "yes", "on"):
+            self._det_rng_seed = int(os.environ.get("IW_DATA_SEED", "1234"))
+            self._rng_worker = None
+            self.rng = np.random.default_rng(self._det_rng_seed)
+        else:
+            self.rng = np.random.default_rng(0x51F7 + os.getpid())
         self.strict = bool(strict)
         self.proprio_jitter_m = float(proprio_jitter_m)
         self.proprio_drop = float(proprio_drop)
@@ -435,7 +444,19 @@ class PrimitiveVideoDataset(Dataset):
                 return s2
         return s2
 
+    def _reseed_rng(self) -> None:
+        """Use_Deterministic: per-worker stream derived from one fixed seed."""
+        if self._det_rng_seed is None:
+            return
+        wi = torch.utils.data.get_worker_info()
+        wid = 0 if wi is None else int(wi.id)
+        if self._rng_worker != wid:
+            self.rng = np.random.default_rng(
+                np.random.SeedSequence([self._det_rng_seed, wid]))
+            self._rng_worker = wid
+
     def __getitem__(self, idx) -> dict[str, Any]:
+        self._reseed_rng()
         s = self.base[idx]
         ep, fr = s.get("episode_index"), s.get("frame_index")
         if ep is None or fr is None:

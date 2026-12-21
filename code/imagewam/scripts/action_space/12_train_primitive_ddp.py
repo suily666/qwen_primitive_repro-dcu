@@ -60,6 +60,7 @@ import argparse
 import json
 import math
 import os
+import random
 import sys
 import time
 
@@ -3080,11 +3081,28 @@ def main():
 
     sampler = (torch.utils.data.distributed.DistributedSampler(ds, shuffle=True, drop_last=True)
                if ddp else None)
+    # Use_Deterministic=1: fix the loader's generator and seed each worker's
+    # torch/numpy/random RNGs (product masking and appearance augmentation draw
+    # from the global torch RNG in the workers).
+    use_det = os.environ.get("Use_Deterministic", "").strip().lower() in (
+        "1", "true", "yes", "on")
+    dl_generator, worker_init_fn = None, None
+    if use_det:
+        data_seed = int(os.environ.get("IW_DATA_SEED", "1234"))
+
+        def worker_init_fn(wid):
+            s = data_seed + rank + 7919 * int(wid)
+            random.seed(s)
+            np.random.seed(s % (2 ** 32))
+            torch.manual_seed(s)
+
+        dl_generator = torch.Generator().manual_seed(data_seed + rank)
     loader = torch.utils.data.DataLoader(
         ds, batch_size=args.batch, sampler=sampler, shuffle=sampler is None,
         num_workers=args.workers, collate_fn=primitive_collate, drop_last=True,
         pin_memory=True, persistent_workers=bool(args.workers),
-        prefetch_factor=2 if args.workers else None)
+        prefetch_factor=2 if args.workers else None,
+        generator=dl_generator, worker_init_fn=worker_init_fn)
     # OPTIMISER steps, not loader iterations: with accumulation the two differ,
     # and the LR schedule is built from this. Getting it wrong would run the
     # cosine decay grad_accum times too fast and end at lr 0 a quarter of the
