@@ -1,0 +1,24 @@
+{
+  "_comment": "ds_zero1_autocast_bf16.json with ONLY zero stage 1 -> 2 (gradients sharded too). For runs that add parameters to a recipe already at the ZeRO-1 memory limit (4B paste+CoT + trainable VGGT: 5.85B fp32 params, job 4855 OOM). Same AdamW update; only where the gradients live changes.",
+  "train_batch_size": "auto",
+  "train_micro_batch_size_per_gpu": "auto",
+  "gradient_accumulation_steps": "auto",
+  "torch_autocast": {
+    "enabled": true,
+    "dtype": "bfloat16",
+    "lower_precision_safe_modules": []
+  },
+  "zero_optimization": {
+    "stage": 2,
+    "offload_optimizer": {
+      "device": "none"
+    },
+    "offload_param": {
+      "device": "none"
+    },
+    "overlap_comm": false,
+    "contiguous_gradients": false,
+    "reduce_bucket_size": 200000000,
+    "allgather_bucket_size": 200000000
+  }
+}

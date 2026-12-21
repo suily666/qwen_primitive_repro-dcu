@@ -1,0 +1,27 @@
+# Qwen3-VL primitive 训练的 Python 依赖（不含 torch / torchvision，见文件末尾）。
+# 实测组合（2026-11-26 冒烟）：A800，python 3.12 + torch 2.11.0+cu128 + 下列版本；原生产训练用的是同版本 transformers /
+# deepspeed（CUDA 13 环境）；海光 DCU（torch 2.9.0+das dtk2604 + deepspeed 0.18.2 das）也跑通过同一训练器。
+transformers==4.57.3
+accelerate==1.12.0
+deepspeed==0.18.5          # DCU 上用厂商 das 轮子（0.18.2 可用：训练器自带 0.18.5 的 autocast 校验回移）
+huggingface-hub==0.34.0
+numpy>=2.0,<2.3
+scipy>=1.14
+pyarrow>=19
+pandas>=2.2
+pillow>=10
+safetensors>=0.4.3
+einops==0.8.1
+av>=14                     # PyAV：没有 torchcodec 时的解码后端
+opencv-python-headless>=4.10
+imageio>=2.37
+jsonlines>=4.0
+transforms3d>=0.4
+omegaconf>=2.3
+datasets==3.6.0
+tqdm
+pyyaml
+# 可选：torchcodec==0.11.1（A100 实测；需要 ffmpeg 共享库，FFMPEG_HOME）。DCU 上 torchcodec 与 DTK torch ABI 不兼容，
+#   不要装，数据加载器自动回落到 PyAV（逐帧比对一致）。
+# ---- 平台自带，不要用 pip 装 ------------------------------------------------------------------------------
+# torch / torchvision：A100 用 CUDA 轮子（实测 torch 2.11.0+cu128 / torchvision 0.26），DCU 用厂商 dtk 轮子。

@@ -1,0 +1,105 @@
+{
+  "_doc": [
+    "Zerith H1 (ZR_H1_V3.0 URDF, 7-DOF arms, prismatic daogui + body_pitch + body_yaw waist, wheeled base), as converted by",
+    "scripts/zerith/build_zerith_iw.py into datasets/zerith_pnp_iw (pick + place segments of the zerith /",
+    "zerith_lsbp / zerith_wifi corpora). Same route as g2a_crsB_waistin: the state columns ARE the pose",
+    "(kinematics.mode = pose_state), computed offline with the labels' own chain (scripts/zerith/build_zerith_labels.py",
+    "ZerithFK) from the ACTION columns, so proprio and the v10 arc8p2 labels share one frame: dipan_link (chassis).",
+    "Base-driving and idle frames are excluded by the labels (exclude_frames) -- do NOT pass --drop-idle.",
+    "WAIST AS INPUT ONLY (user 10-27): 3 waist joints appended to proprio (body.dim 3), never a target; the executor",
+    "solves the waist by IK at deploy. Head (2) and base velocity (2) are not used.",
+    "15 fps copy for the flux3_cot_repro slice (every 2nd source frame); labels carry fps 15 too."
+  ],
+  "name": "zerith_h1_waistin_15fps",
+  "arms_key": null,
+  "urdf": null,
+  "kinematics": {
+    "mode": "pose_state",
+    "_doc": "fk(q) = (q[0:3], exp(q[3:6])) of the TOOL point in dipan_link; R = <side>_wrist_pitch_link. Real IK = ZR_H1_V3.0_25.08.17.urdf chain dipan -> daogui -> body_pitch -> body_yaw -> arm(7) -> wrist_pitch, tool + 0.11924 m x."
+  },
+  "fps": 15.0,
+  "state_layout": {
+    "_doc": "observation.state: per arm [tcp xyz | rotvec | g]; observation.state_iw adds waist[3] at 14:17.",
+    "dim": 14,
+    "left_joints": [
+      0,
+      6
+    ],
+    "left_gripper": 6,
+    "right_joints": [
+      7,
+      13
+    ],
+    "right_gripper": 13
+  },
+  "body": {
+    "dim": 3,
+    "names": [
+      "daogui",
+      "body_pitch",
+      "body_yaw"
+    ],
+    "_doc": "Input-only: commanded waist (daogui m 0-0.8, body_pitch rad, body_yaw rad) appended to both arm proprio rows. zerith_wifi records its end pose in a torso frame, so its waist values are not cross-checkable (arm chain verified ~1 mm on all corpora).",
+    "in_slots": false
+  },
+  "gripper": {
+    "scale": 1.0,
+    "open_is_high": true,
+    "invert": false,
+    "closed_label_value": 0.0,
+    "source_channel": "state",
+    "verb_targets": null,
+    "grasp_overshoot": 0.0,
+    "grasp_close_max": 0.0,
+    "grasp_preopen": 0.0,
+    "grasp_close_rows": 0,
+    "place_open": 0.0,
+    "_doc": "g = clip(1 - action_effector / 1.5, 0, 1) (command 0 open .. 1.5 closed), already in label units: 1 = open. State effector (jaw readback) is NOT used."
+  },
+  "servo_lag_frames": 0,
+  "tool": {
+    "_doc": "Labels and state are the TOOL point (wrist_pitch_link + 0.11924 m x, the jaw finger joint origin), so no further offset here.",
+    "flange_link": "wrist_pitch_link",
+    "tool_offset_m": 0.0,
+    "tool_axis": "x"
+  },
+  "cameras": {
+    "keys": {
+      "top": "observation.images.top",
+      "wrist_left": "observation.images.wrist_left",
+      "wrist_right": "observation.images.wrist_right"
+    },
+    "order": [
+      "top",
+      "wrist_left",
+      "wrist_right"
+    ],
+    "decode_hw": {
+      "head": [
+        360,
+        640
+      ],
+      "wrist": [
+        180,
+        320
+      ]
+    },
+    "_doc": "All three re-encoded 1280x720 H.264 by the split (640x480 sources letterboxed to 960x720 + black bars); decoded at 16:9. No intrinsics/extrinsics -> CoT target/dest are null (ignored)."
+  },
+  "frames": {
+    "waypoint_frame": "dipan_link",
+    "world_frame_available": false,
+    "_doc": "Base is parked inside every labelled piece (base-moving frames excluded)."
+  },
+  "data": {
+    "root": "",
+    "state_column": "observation.state_iw",
+    "labels": "primitive_labels_v10_arc8p2",
+    "latent_cot": "latent_cot_v1/cot-zerith-v10.jsonl",
+    "_doc_root": "informational only; the trainer reads the tree given by --dataset (scripts/prepare_data.py output)"
+  },
+  "deploy": {
+    "control_hz": 30.0,
+    "_doc": "Not wired."
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_comment": "ds_zero1_config.json + DeepSpeed's own torch.autocast(bf16). DeepSpeed >= 0.16 wraps engine.forward in torch.autocast(enabled=False) unless this section exists, so the trainer's outer `with torch.autocast(...)` is silently cancelled (the WARNING 'torch.autocast is enabled outside DeepSpeed but disabled within the DeepSpeed engine' in every ZeRO log). The Qwen stack survived that because everything it feeds is fp32; the FLUX.2 stack feeds bf16 latents / text cache into fp32 parameters and needs the autocast for real. `lower_precision_safe_modules: []` keeps gradient communication in fp32 (the default would tag every nn.Linear for bf16 all-reduce).",
+  "train_batch_size": "auto",
+  "train_micro_batch_size_per_gpu": "auto",
+  "gradient_accumulation_steps": "auto",
+  "torch_autocast": {
+    "enabled": true,
+    "dtype": "bfloat16",
+    "lower_precision_safe_modules": []
+  },
+  "zero_optimization": {
+    "stage": 1,
+    "offload_optimizer": {
+      "device": "none"
+    },
+    "offload_param": {
+      "device": "none"
+    },
+    "overlap_comm": false,
+    "contiguous_gradients": false,
+    "reduce_bucket_size": 2e8,
+    "allgather_bucket_size": 2e8
+  }
+}

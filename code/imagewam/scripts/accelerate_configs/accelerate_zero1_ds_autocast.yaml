@@ -1,0 +1,21 @@
+compute_environment: LOCAL_MACHINE
+debug: false
+distributed_type: DEEPSPEED
+deepspeed_config:
+  # ds_zero1_config.json plus a `torch_autocast` section: DeepSpeed otherwise
+  # runs engine.forward under torch.autocast(enabled=False) and cancels the
+  # trainer's bf16 autocast. Used by the FLUX.2 primitive launchers (ACCEL_CFG).
+  deepspeed_config_file: scripts/ds_configs/ds_zero1_autocast_bf16.json
+  zero3_init_flag: false
+
+# Keep this null when using deepspeed_config_file; precision is controlled by
+# the DS JSON (torch_autocast) and the trainer.
+mixed_precision: null
+
+machine_rank: 0
+main_training_function: main
+num_machines: 1
+num_processes: 1
+rdzv_backend: static
+same_network: true
+use_cpu: false
