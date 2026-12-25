@@ -9,7 +9,8 @@ set -uo pipefail
 . "$(dirname "$0")/_env.sh"
 NPROC=${NPROC:-8}; NNODES=${NNODES:-1}; NODE_RANK=${NODE_RANK:-0}
 MASTER_ADDR=${MASTER_ADDR:-127.0.0.1}; MASTER_PORT=${MASTER_PORT:-$((20000 + RANDOM % 2000))}
-TAG=${TAG:-primitive_formal}; OUT="$RUNS/$TAG"
+TAG=${TAG:-primitive_formal_$(date +%m%d_%H%M%S)}
+OUT="$RUNS/$TAG"
 BATCH=${BATCH:-8}; GA=${GA:-1}; EPOCHS=${EPOCHS:-5}; VAL_EVERY=${VAL_EVERY:-1000}
 EXTRA=${EXTRA:-}
 [ -f "$IW_TREE/meta/info.json" ] || "$PYTHON" "$ROOT/scripts/prepare_data.py"

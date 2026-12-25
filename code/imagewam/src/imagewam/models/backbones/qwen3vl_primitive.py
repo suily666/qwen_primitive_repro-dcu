@@ -2504,7 +2504,10 @@ def build_policy(backbone_path: str, tower_cfg: TowerConfig | None = None,
     auto_v2s = auto_model_for_vision2seq()
     cfg = AutoConfig.from_pretrained(backbone_path, trust_remote_code=True)
     if config_only:
-        lm = auto_v2s.from_config(cfg, trust_remote_code=True)
+        lm = auto_v2s.from_config(
+            cfg, trust_remote_code=True,
+            attn_implementation={"vision_config": "flash_attention_2"},
+        )
     else:
         # SDPA: exact same arithmetic as eager attention, fused kernels. The
         # measured replan spends 88.5% of its 200 ms inside this forward, and
@@ -2512,11 +2515,17 @@ def build_policy(backbone_path: str, tower_cfg: TowerConfig | None = None,
         # the previous path if a kernel ever misbehaves.
         kw = {}
         impl = os.environ.get("IW_ATTN", "sdpa")
+        kw["attn_implementation"] = {"vision_config": "flash_attention_2"}
         if impl:
-            kw["attn_implementation"] = impl
+            kw["attn_implementation"].update({"": impl, "text_config": impl})
         lm = auto_v2s.from_pretrained(
             backbone_path, dtype=dtype, device_map=device_map,
             trust_remote_code=True, **kw)
+    projection = lm.model.visual.patch_embed.proj
+    torch.nn.utils.convert_conv3d_weight_memory_format(projection, torch.channels_last_3d)
+    projection.register_forward_pre_hook(
+        lambda _module, inputs: (inputs[0].contiguous(memory_format=torch.channels_last_3d),)
+    )
     if slot_dim is None:
         slot_dim = SLOT_DIM if spec is None else int(spec.slot_dim)
     if proprio_dim is None:

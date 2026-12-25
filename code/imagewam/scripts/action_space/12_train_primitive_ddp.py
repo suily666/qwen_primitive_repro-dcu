@@ -4354,7 +4354,7 @@ def main():
                 _prof = torch.profiler.profile(
                     activities=[torch.profiler.ProfilerActivity.CPU,
                                 torch.profiler.ProfilerActivity.CUDA],
-                    record_shapes=False, with_stack=False)
+                    record_shapes=False, with_stack=True)
                 _prof.__enter__()
             if _pon:
                 torch.cuda.synchronize()

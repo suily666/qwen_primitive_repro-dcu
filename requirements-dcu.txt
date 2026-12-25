@@ -1,7 +1,6 @@
 # Qwen3-VL primitive 训练的 Python 依赖（不含 torch / torchvision，见文件末尾）。
 # 实测组合（2026-11-26 冒烟）：A800，python 3.12 + torch 2.11.0+cu128 + 下列版本；原生产训练用的是同版本 transformers /
 # deepspeed（CUDA 13 环境）；海光 DCU（torch 2.9.0+das dtk2604 + deepspeed 0.18.2 das）也跑通过同一训练器。
-
 # pip install deepspeed==0.18.2+das.opt1.dtk2604.torch290 -i https://pypi.sourcefind.cn/release/dtk/
 # pip install torchvision==0.24.0+das.opt1.dtk2604.torch290.2605121413.g66069c -i https://pypi.sourcefind.cn/nightly/dtk/
 # pip install flash-attn==2.8.4+dtk2604.torch290.2611261000.g42325a -i https://pypi.sourcefind.cn/nightly/dtk/
@@ -17,7 +16,7 @@ pandas>=2.2
 pillow>=10
 safetensors>=0.4.3
 einops==0.8.1
-av>=14                     # PyAV：没有 torchcodec 时的解码后端
+av==15                     # PyAV：没有 torchcodec 时的解码后端
 opencv-python-headless>=4.10
 imageio>=2.37
 jsonlines>=4.0
